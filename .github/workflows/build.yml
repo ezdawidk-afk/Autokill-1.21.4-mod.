@@ -5,7 +5,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o autokill.zip
+      - name: Find project
+        run: |
+          ls -la
+          Z=$(find . -iname '*.zip' -not -path './.git/*' | head -n1)
+          if [ -n "$Z" ]; then echo "Zip: $Z"; unzip -o "$Z" -d unpacked; fi
+          J=$(find . -path '*src/main/java/com/axiom/autokill/AutoKillClient.java' | head -n1)
+          if [ -z "$J" ]; then echo "KEINE MOD-DATEIEN GEFUNDEN - Zip fehlt"; exit 1; fi
+          D=$(dirname "$J"); D=${D%/src/main/java/com/axiom/autokill}
+          echo "PROJ=$D" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -14,8 +22,8 @@ jobs:
         with:
           gradle-version: '8.14'
       - run: gradle build
-        working-directory: autokill
+        working-directory: ${{ env.PROJ }}
       - uses: actions/upload-artifact@v4
         with:
           name: autokill-mod
-          path: autokill/build/libs/autokill-1.0.0.jar
+          path: ${{ env.PROJ }}/build/libs/autokill-1.0.0.jar
